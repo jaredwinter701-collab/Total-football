@@ -1,14 +1,26 @@
 name: Run Task
 on:
   workflow_dispatch:
+    inputs:
+      cmd:
+        description: 'Shell command to run inside the repo'
+        required: true
+        default: 'ls -la && nproc && free -h'
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      - name: Prepare output folder
+        run: mkdir -p out
       - name: Run commands
         run: |
-          ls -la
-          nproc
-          free -h
+          bash -lc "${{ inputs.cmd }}" | tee out/console.log
+      - name: Save output files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: task-output
+          path: out/
+          retention-days: 3
